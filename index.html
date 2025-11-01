@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Collect the Circle — Simple Game</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    html,body {
+      height:100%;
+      margin:0;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-family:system-ui;
+      background:#eaf6f6;
+    }
+    #game {
+      width:480px;
+      height:360px;
+      border:3px solid #333;
+      position:relative;
+      background:#fffbea;
+      border-radius:10px;
+      overflow:hidden;
+    }
+    .player {
+      width:30px;
+      height:30px;
+      background:#2b8;
+      position:absolute;
+      left:10px;
+      top:10px;
+      border-radius:6px;
+    }
+    .coin {
+      width:18px;
+      height:18px;
+      background:#e6b800;
+      position:absolute;
+      border-radius:50%;
+    }
+    #hud {
+      margin-top:12px;
+      text-align:center;
+      font-size:18px;
+    }
+    button {
+      padding:8px 12px;
+      margin-left:10px;
+      border:none;
+      border-radius:6px;
+      background:#2b8;
+      color:white;
+      font-size:15px;
+      cursor:pointer;
+      transition:0.2s;
+    }
+    button:hover { background:#249173; }
+  </style>
+</head>
+<body>
+  <div>
+    <div id="game" tabindex="0">
+      <div id="player" class="player"></div>
+      <div id="coin" class="coin"></div>
+    </div>
+    <div id="hud">
+      <span id="score">Score: 0</span>
+      <button id="restart">Restart</button>
+    </div>
+  </div>
+
+  <script>
+    const game = document.getElementById('game');
+    const player = document.getElementById('player');
+    const coin = document.getElementById('coin');
+    const scoreEl = document.getElementById('score');
+    const restart = document.getElementById('restart');
+
+    let speed = 6;
+    let score = 0;
+
+    function rand(min,max){ return Math.floor(Math.random()*(max-min+1))+min; }
+    function placeCoin(){
+      const gw = game.clientWidth, gh = game.clientHeight;
+      coin.style.left = rand(10, gw-28) + 'px';
+      coin.style.top  = rand(10, gh-28) + 'px';
+    }
+    function getRect(el){ return el.getBoundingClientRect(); }
+
+    placeCoin();
+    game.focus();
+
+    let vx = 0, vy = 0;
+    document.addEventListener('keydown', e => {
+      if(e.key === 'ArrowLeft') vx = -speed;
+      if(e.key === 'ArrowRight') vx = speed;
+      if(e.key === 'ArrowUp') vy = -speed;
+      if(e.key === 'ArrowDown') vy = speed;
+    });
+    document.addEventListener('keyup', e => {
+      if(['ArrowLeft','ArrowRight'].includes(e.key)) vx = 0;
+      if(['ArrowUp','ArrowDown'].includes(e.key)) vy = 0;
+    });
+
+    function clamp(v,min,max){ return Math.max(min, Math.min(max, v)); }
+
+    function tick(){
+      const p = player;
+      const pw = p.offsetWidth, ph = p.offsetHeight;
+      let x = parseInt(p.style.left || 10), y = parseInt(p.style.top || 10);
+      x += vx; y += vy;
+      x = clamp(x, 0, game.clientWidth - pw);
+      y = clamp(y, 0, game.clientHeight - ph);
+      p.style.left = x + 'px';
+      p.style.top  = y + 'px';
+
+      // collision detection
+      const r1 = getRect(player), r2 = getRect(coin);
+      if(!(r1.right < r2.left || r1.left > r2.right || r1.bottom < r2.top || r1.top > r2.bottom)){
+        score++;
+        scoreEl.textContent = 'Score: ' + score;
+        placeCoin();
+        speed = 6 + Math.floor(score/3);
+      }
+
+      requestAnimationFrame(tick);
+    }
+    tick();
+
+    restart.addEventListener('click', () => {
+      player.style.left = '10px';
+      player.style.top = '10px';
+      score = 0;
+      scoreEl.textContent = 'Score: 0';
+      speed = 6;
+      placeCoin();
+    });
+  </script>
+</body>
+</html>
+
